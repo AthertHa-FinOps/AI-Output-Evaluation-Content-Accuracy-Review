@@ -21,6 +21,17 @@ jobs:
         run: python ai-evaluation/scripts/prepare_review_inputs.py --check
       - name: Validate additional practice cases and review templates
         run: python ai-evaluation/scripts/validate_practice.py
+      - name: Check offline review workbench
+        run: python -m unittest discover -s ai-evaluation/local-review/tests -v
+      - name: Check review workbench in Chrome
+        run: python ai-evaluation/scripts/check_workbench_browser.py --screenshots "$RUNNER_TEMP/response-workbench"
+      - name: Preserve fictional exercise screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: response-workbench-screenshots
+          path: ${{ runner.temp }}/response-workbench/*.png
+          retention-days: 1
+          if-no-files-found: error
       - name: Check internal Markdown links
         run: python ai-evaluation/scripts/check_links.py
       - name: Check synthetic reconciliation and review expectations
