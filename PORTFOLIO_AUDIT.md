@@ -22,6 +22,14 @@ The repository CI checks the existing reference-case schema, the 10 pair records
 
 The validators **cannot establish** the truth of every subjective reference judgment, quality of English–Spanish translations, independent skill, production throughput, or model-system performance. Review the [GitHub Actions run history](.github/workflows/portfolio-checks.yml) for the final merged commit's actual result.
 
+## Local workbench verification (December 2026)
+
+The [review workbench](ai-evaluation/local-review/README.md) reuses the existing case and pair files, including the separate regional variant. It has 53 fictional exercises (39 singles, 14 pairs). The original November evidence remains unchanged. The application stores first decisions, case snapshots and UTC timestamps in a local SQLite database, appends corrections, and exports a JSON evidence bundle. It does not alter the historical review log.
+
+The eight local integration tests exercise reference gating, source integrity, persistent first decisions, append-only notes, language filtering, input validation, JSON export and request security. CI also exercises the workflow and desktop and narrow layouts in Chrome using a temporary database. Test reviews are synthetic fixtures; the tests do not assess annotation quality.
+
+Security review: loopback binding, bounded UTF-8 forms, Host and Origin checks, a per-process write token, parameterized SQL, HTML escaping, response security headers and ignored local database files. The app is not encrypted or multi-user, and does not establish identity. Publication of exports is a separate reviewer decision.
+
 ## Writing and source integrity
 
 The public README now uses **response under review** rather than calling the fictional output a job candidate. A consistent term, **reference rating**, describes the AI-assisted proposed decision. The repository's older field names (`candidate_output`, `reference_decision`) remain in machine-readable files for backward compatibility and are explained in the [rubric](ai-evaluation/rubric.md). The four legacy insufficient-evidence cases describe fact uncertainty and do not mean that cautious responses failed.

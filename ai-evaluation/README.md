@@ -18,6 +18,10 @@ The original set has **30 fictional single-response cases** and **10 fictional A
 
 There are five Spanish-source single responses and two Spanish-source pairs. Their responses are in English. The [more challenging practice questions](practice/README.md) add Spanish-language responses, formal register, Chilean regional usage and closer A/B comparisons, but contain **no ratings**.
 
+## Local review workbench
+
+Run the [local workbench](local-review/README.md) to select an exercise, enter the first decision and preserve a local record before revealing a reference. The application reads the existing answer-hidden inputs and additional practice files; it does not fill the personal review log.
+
 ## Review process
 
 For existing cases, use the [rating-hidden inputs](unscored_cases.jsonl) and [rating-hidden pairs](unscored_pairs.jsonl). For each response, record the first judgment, decisive source detail, applicable dimension scores and actual date in the [personal review log](owner_review_log_template.csv). Then compare the first judgment with the AI-assisted reference and note any disagreement. Previously seen keys make the exercise reference-hidden, not truly blind.

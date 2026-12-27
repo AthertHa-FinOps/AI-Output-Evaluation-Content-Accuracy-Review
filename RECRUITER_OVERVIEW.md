@@ -4,6 +4,10 @@
 
 My paid experience includes checking real estate agreements and financial records, investigating documentation discrepancies, and auditing pension-account calculations at HOOPP. The exercises below illustrate response-review methods using **fictional responses and AI-assisted reference decisions**; they are not independently completed annotation jobs.
 
+## Try the review workflow
+
+The [local reviewer workbench](ai-evaluation/local-review/README.md) processes the supplied fictional exercises, including the English–Spanish practices. It records first decisions and follow-up corrections in SQLite and exports JSON. It starts empty and does not add personal reviews to the repository.
+
 ## Start with an example
 
 | Evaluation scenario | Reference example | What it illustrates |
@@ -24,7 +28,7 @@ Each linked reference is inspectable, but **a correct proposed reference answer 
 | AI Response Evaluator / Text Annotator | Source comparisons, an explicit rubric, constructed A/B exercises | One dated first-pass decision; no broader independently rated sample or paid annotation |
 | Bilingual English–Spanish AI Evaluator | Five Spanish-source response cases, two original Spanish-source pairs and additional practice with Spanish output | No independently written Spanish grading rationales yet |
 | Factual Accuracy / Content Quality Reviewer | Missing amounts, unsupported claims, privacy-masking and conditional-meaning cases | Proposed reference decisions were AI-assisted |
-| AI Response Quality Analyst | Case structure and selected automated schema checks | No second-rater agreement, calibration or adjudication experience established |
+| AI Response Quality Analyst | Local review workflow, audit history, export and automated validation | No second-rater agreement, calibration or adjudication experience established |
 | Document / Transaction Quality Reviewer | Paid regulated-document review, HOOPP reconciliation and the separate processing exercise | Employer-specific systems and procedures still require verification |
 
 The relevant qualifications depend on the exact job posting. My paid work is the stronger evidence for document-review and financial-operations vacancies.
