@@ -62,6 +62,7 @@ class WorkbenchTests(unittest.TestCase):
         self.assertIn("53 matching exercises", body)
         self.assertIn("Local reviews saved</span><b>0", body)
         self.assertEqual(headers["Cache-Control"], "no-store")
+        self.assertEqual(headers["Referrer-Policy"], "same-origin")
         self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
         self.assertEqual(json.loads(self.request("/export")[2])["reviews"], [])
         for identifier, ref in self.app.references.items():
@@ -137,11 +138,13 @@ class WorkbenchTests(unittest.TestCase):
         self.assertEqual(status, 403)
         data = {"token": self.app.token, "id": "EV-01", **sample()}
         self.assertEqual(self.request("/first", data, {"Origin": "https://example.invalid"})[0], 403)
+        self.assertEqual(self.request("/first", data, {"Origin": "null"})[0], 403)
         self.assertEqual(self.request("/first", dict(data, token="bad"))[0], 403)
         self.assertEqual(self.request("/first", dict(data, token=[self.app.token, self.app.token]))[0], 400)
         self.assertEqual(self.request("/first", dict(data, rationale="x"*25000))[0], 400)
         self.assertEqual(self.request("/first", data, {"Content-Type": "application/json"})[0], 415)
         self.assertEqual(self.app.saved(), {})
+        self.assertEqual(self.request("/first", data, {"Origin": self.base})[0], 200)
 
     def test_inputs_unchanged_after_review(self):
         paths = sorted([*ROOT.glob("*.jsonl"), *ROOT.glob("*.csv"), *ROOT.glob("practice/*")])
