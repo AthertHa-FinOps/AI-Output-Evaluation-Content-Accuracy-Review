@@ -1,8 +1,8 @@
-# AI response evaluation | English and Spanish
+# Business operations and AI response review | English and Spanish
 
 Hans Atherton · Stouffville, Ontario, Canada · English / Spanish · [LinkedIn](https://www.linkedin.com/in/hans-atherton-82638234/)
 
-A source-based response review and data quality portfolio. The exercises cover factual grounding, instruction compliance, completeness, privacy and English–Spanish meaning. The separate Python reconciliation example flags discrepancies in fictional processing records.
+A source-based response review and data quality portfolio. The exercises cover factual grounding, instruction compliance, completeness, privacy and English–Spanish meaning. The separate Python reconciliation example flags discrepancies in fictional processing records. The integrated workbench also runs the pinned CRM portfolio's invoice, document and onboarding checks.
 
 ## Try the local reviewer workbench
 
@@ -12,9 +12,13 @@ Run the following from the repository root using Python 3.12:
 python ai-evaluation/local-review/app.py
 ```
 
-Open http://127.0.0.1:8766/. The [workbench](ai-evaluation/local-review/README.md) provides a review queue of 53 fictional exercises, rubric-based scoring, A/B comparisons, source evidence and rationale fields, and a local SQLite review history. First decisions are retained separately from later notes. A JSON export preserves the original task, entered decision and timestamp. No model API or external packages are required.
+Open http://127.0.0.1:8766/. The [workbench](ai-evaluation/local-review/README.md) provides a review queue of 61 fictional exercises (53 existing response-review exercises and eight CRM operations cases), rubric-based scoring, A/B comparisons, source evidence and rationale fields, and a local SQLite review history. First decisions are retained separately from later notes. A JSON export preserves the original task, entered decision and timestamp. No model API or external packages are required.
 
 These are reference-hidden exercises, not a blind benchmark. The local database starts empty; the app does not create or claim personal ratings on anyone's behalf.
+
+## Business operations review
+
+Filter the workbench to **Business operations** and open OPS-INV-02. Compare the source and observed invoice fields, record a decision on the simulated recommendation and inspect the rule check after saving. The [integration guide](ai-evaluation/local-review/OPERATIONS_INTEGRATION.md) explains the pinned CRM source, evidence limits and test coverage. The [CRM portfolio](https://github.com/AthertHa-FinOps/crm-automation-data-quality-portfolio) remains independently available.
 
 ## Inspect three examples
 

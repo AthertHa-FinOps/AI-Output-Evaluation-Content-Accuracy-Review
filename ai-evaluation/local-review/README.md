@@ -20,13 +20,15 @@ python ai-evaluation/local-review/app.py --db ./demo.sqlite3 --port 8767
 
 ## Review flow
 
-1. Filter by exercise ID, set, language or review state. The inventory has 39 individual responses and 14 pairs (53 fictional exercises, including the separate Mexican Spanish variant).
-2. Read the source, task and response. Enter the verdict, source evidence, rationale and its language. Individual cases use the 0–2 rubric; privacy also permits N/A. Pair preferences use A, B, TIE or NEITHER.
+1. Filter by exercise ID, set, language or review state. The inventory has 47 single cases and 14 pairs (61 fictional exercises: the original 53, including the separate Mexican Spanish variant, plus eight CRM operations cases).
+2. Read the source, task and response. Enter the verdict, source evidence, rationale and its language. Individual cases use the 0–2 rubric; privacy also permits N/A. For Business operations, choose APPROVE, REJECT or ESCALATE for the simulated recommendation, not a real business action. Pair preferences use A, B, TIE or NEITHER.
 3. Save the first review. The database records the original exercise snapshot, entered values and UTC timestamp. First reviews cannot be overwritten through the app.
-4. For the 40 original exercises, reveal the AI-assisted reference after saving. The 13 additional practice exercises have no supplied answer key. Add follow-up notes for later corrections or disagreements.
+4. For the 40 original exercises, reveal the AI-assisted reference after saving. The 13 additional practice exercises have no supplied answer key. Business operations cases display the deterministic CRM rule check after the first decision; this is not a human rating. Add follow-up notes for later corrections or disagreements.
 5. Export local records as JSON, with first decisions and follow-ups kept separate.
 
 The local database starts empty. It does not import or modify the historical [owner review](../OWNER_REVIEW_WORKSHEET.md), exercise datasets or CSV templates. Historical ADV-01 remains the only documented personal first-pass judgment in the repository; local submissions are not automatically attributed to Hans Atherton. The interface cannot establish reviewer identity, independence, annotation accuracy or inter-rater agreement. References are hidden until a local first review is saved; they are publicly inspectable in the repository, so this is not a blind benchmark.
+
+See the [integration guide](OPERATIONS_INTEGRATION.md) for source provenance and a complete invoice-review walkthrough.
 
 ## Technical notes
 
