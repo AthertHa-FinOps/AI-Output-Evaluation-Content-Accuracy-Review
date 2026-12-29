@@ -13,6 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from crm_bridge.bridge import DISPOSITIONS, GROUP, load_operations
+
 ROOT = Path(__file__).resolve().parents[1]
 DIMENSIONS = ("grounding", "instructions", "privacy", "completeness")
 VERDICTS = {"single": ("ACCEPT", "REJECT"), "pair": ("A", "B", "TIE", "NEITHER")}
@@ -53,6 +55,10 @@ def load_cases():
     items["ADV-02-MX"] = {"id": "ADV-02-MX", "kind": "single", "group": "Additional practice",
                          "source_language": "es", "response_language": "en",
                          "source": source, "task": task, "response": response}
+    operations, _ = load_operations()
+    if items.keys() & operations.keys():
+        raise ValueError("Duplicate integrated exercise ID")
+    items.update(operations)
     return items
 
 
@@ -71,10 +77,14 @@ def timestamp():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def allowed_verdicts(case):
+    return DISPOSITIONS if case["group"] == GROUP else VERDICTS[case["kind"]]
+
+
 def validate_review(case, data):
     fields = {}
     verdict = data.get("verdict", "")
-    if verdict not in VERDICTS[case["kind"]]:
+    if verdict not in allowed_verdicts(case):
         raise ValueError("Select an allowed decision.")
     fields["verdict"] = verdict
     for field in ("evidence", "rationale"):
@@ -109,6 +119,7 @@ class Workbench:
     def __init__(self, db_path):
         self.cases = load_cases()
         self.references = load_references()
+        _, self.operations_controls = load_operations()
         self.token = secrets.token_urlsafe(32)
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -259,11 +270,11 @@ def queue(app, params):
     if not rows:
         rows = '<tr><td colspan="5">No exercises match these filters.</td></tr>'
     return shell("Review queue", f"""<h1>Review queue</h1>
-<p class="muted">Compare fictional responses with the supplied evidence. Save your own first decision before looking at any reference.</p>
+<p class="muted">Review fictional responses and business records against their source evidence. Save your first decision before seeing a proposed reference or business rule check.</p>
 <div class="banner">Reference-hidden practice, not a blind benchmark. Local reviews start empty and are separate from the existing historical owner-review log. Reviewer identity is not verified.</div>
 <div class="stats">{cards}</div><section class="card"><h2>Exercises</h2>
 <form class="filters" method="get" action="/"><label>Exercise ID<input name="q" maxlength="100" value="{esc(q)}" placeholder="e.g. ADV-03"></label>
-<label>Set<select name="group">{options([("", "All sets"), ("Reference exercises", "Reference exercises"), ("Additional practice", "Additional practice")], group)}</select></label>
+<label>Set<select name="group">{options([("", "All sets"), ("Reference exercises", "Reference exercises"), ("Additional practice", "Additional practice"), (GROUP, GROUP)], group)}</select></label>
 <label>Language<select name="language">{options([("", "All"), *LANGUAGES.items()], language)}</select></label>
 <label>State<select name="state">{options([("", "All"), ("saved", "Saved locally"), ("open", "Not reviewed here")], state)}</select></label>
 <button type="submit">Apply filters</button><a href="/">Reset</a></form>
@@ -280,6 +291,8 @@ def detail(app, case, error="", submitted=None, reveal=False):
     if saved:
         case = saved["case"]  # Preserve the exact exercise snapshot originally reviewed.
     content = f'<p>{link("/", "Back to review queue")}</p><h1>{esc(case_id)}</h1><p class="muted">{esc(case["group"])} · {LANGUAGES[case["source_language"]]} to {LANGUAGES[case["response_language"]]}</p>'
+    if case.get("group") == GROUP:
+        content += panel("CRM evidence provenance", json.dumps(case["provenance"], indent=2))
     content += '<div class="grid">' + panel("Source", case["source"], case["source_language"]) + panel("Task", case["task"]) + '</div>'
     if case["kind"] == "single":
         content += panel("Response under review", case["response"], case["response_language"])
@@ -301,19 +314,26 @@ def detail(app, case, error="", submitted=None, reveal=False):
             score_html += '</div>'
         content += f"""<section class="card"><h2>First review</h2>
 <p class="muted">Record your own decision. Once saved, it stays unchanged; corrections go in follow-up notes.</p>
-<form class="form" method="post" action="/first">{hidden}<label>Decision<select required name="verdict">{options([("", "Choose decision"), *((v,v) for v in VERDICTS[case["kind"]])], data.get("verdict", ""))}</select></label>
+<form class="form" method="post" action="/first">{hidden}<label>Decision<select required name="verdict">{options([("", "Choose decision"), *((v,v) for v in allowed_verdicts(case))], data.get("verdict", ""))}</select></label>
 {score_html}<label>Decisive source evidence<textarea name="evidence" required maxlength="2000">{esc(data.get("evidence", ""))}</textarea></label>
 <label>Original rationale<textarea name="rationale" required maxlength="2000">{esc(data.get("rationale", ""))}</textarea></label>
 <label>Rationale language<select name="language" required>{options([("", "Choose language"), *LANGUAGES.items()], data.get("language", ""))}</select></label>
 <label>Evidence uncertainty or preference note (optional)<textarea name="uncertainty" maxlength="1000">{esc(data.get("uncertainty", ""))}</textarea></label>
 <button type="submit">Save first review</button></form></section>"""
-        content += '<p class="muted small">A reference rating, if available, can only be displayed after saving a first decision.</p>'
+        content += '<p class="muted small">A reference rating or business rule check, if available, can only be displayed after saving a first decision.</p>'
     else:
         review = saved["first_review"]
         score_text = "" if review["scores"] is None else " · ".join(f"{k}: {v if v is not None else 'N/A'}" for k,v in review["scores"].items())
         content += f"""<section class="card"><h2>Saved first review</h2><p><span class="pill saved">{esc(review["verdict"])}</span> <span class="muted">{esc(saved["recorded_at_utc"])} UTC</span></p>
 <p>{esc(score_text)}</p><h3>Decisive source evidence</h3><p class="pre">{esc(review["evidence"])}</p><h3>Original rationale ({LANGUAGES[review["language"]]})</h3><p class="pre" lang="{review["language"]}">{esc(review["rationale"])}</p><h3>Uncertainty or preference note</h3><p class="pre">{esc(review["uncertainty"] or "None entered")}</p></section>"""
-        if case_id in app.references and case == app.cases[case_id]:
+        if case_id in app.operations_controls:
+            if case == app.cases[case_id]:
+                content += panel("Business rule check (not human approval)",
+                                 json.dumps(app.operations_controls[case_id], indent=2))
+                content += '<p class="muted small">The rule result is a comparison aid, not an answer key or permission to act. Preserve your first decision and explain any disagreement in a follow-up.</p>'
+            else:
+                content += '<p class="banner">The exercise has changed; the current rule check is withheld.</p>'
+        elif case_id in app.references and case == app.cases[case_id]:
             if reveal:
                 ref = app.references[case_id]
                 score_line = ("No proposed dimension scores." if ref["scores"] is None else

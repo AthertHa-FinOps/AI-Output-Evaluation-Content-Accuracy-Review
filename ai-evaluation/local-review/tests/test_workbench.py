@@ -53,13 +53,13 @@ class WorkbenchTests(unittest.TestCase):
 
     def test_queue_inventory_and_references_hidden(self):
         cases = load_cases()
-        self.assertEqual(len(cases), 53)
-        self.assertEqual(sum(c["kind"] == "single" for c in cases.values()), 39)
+        self.assertEqual(len(cases), 61)
+        self.assertEqual(sum(c["kind"] == "single" for c in cases.values()), 47)
         self.assertEqual(sum(c["kind"] == "pair" for c in cases.values()), 14)
         self.assertEqual(len(self.app.references), 40)
         status, headers, body = self.request("/")
         self.assertEqual(status, 200)
-        self.assertIn("53 matching exercises", body)
+        self.assertIn("61 matching exercises", body)
         self.assertIn("Local reviews saved</span><b>0", body)
         self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertEqual(headers["Referrer-Policy"], "same-origin")
@@ -70,6 +70,63 @@ class WorkbenchTests(unittest.TestCase):
                 body = self.request("/case?id=" + identifier + "&reference=1")[2]
                 self.assertNotIn("Proposed reference (AI-assisted", body)
                 self.assertNotIn(ref["rationale"], body)
+
+    def test_integrated_operations_inventory_and_controls(self):
+        from crm_bridge.bridge import CRM_COMMIT, GROUP, verify_snapshot
+        verify_snapshot()
+        expected = {
+            "OPS-INV-01": [], "OPS-INV-02": ["CONFLICT_AMOUNT_CENTS"],
+            "OPS-INV-03": ["POTENTIAL_DUPLICATE_INVOICE"],
+            "OPS-INV-04": ["POTENTIAL_DUPLICATE_INVOICE"],
+            "OPS-DOC-01": ["CONFLICT_VERSION"],
+            "OPS-DOC-02": ["CONFLICT_SIGNATURE_PRESENT"],
+            "OPS-ONB-01": ["MISSING_IDENTITY_EVIDENCE_REF", "CONFLICT_FUNDS_EXPLANATION_RECORDED"],
+            "OPS-ONB-02": [],
+        }
+        self.assertEqual(set(self.app.operations_controls), set(expected))
+        self.assertEqual({k for k, c in self.app.cases.items() if c["group"] == GROUP}, set(expected))
+        body = self.request("/?group=Business+operations")[2]
+        self.assertIn("8 matching exercises", body)
+        self.assertNotIn("EV-01", body)
+        for key, flags in expected.items():
+            with self.subTest(key=key):
+                self.assertEqual(self.app.operations_controls[key]["flags"], flags)
+                self.assertEqual(self.app.cases[key]["provenance"]["commit"], CRM_COMMIT)
+                body = self.request("/case?id=" + key + "&reference=1")[2]
+                self.assertNotIn("Business rule check (not human approval)", body)
+                self.assertIn("Supplied simulated recommendation", body)
+                self.assertIn("CRM evidence provenance", body)
+        self.assertEqual(self.app.saved(), {})
+
+    def test_operations_decisions_are_local_and_rule_comparison_is_gated(self):
+        key = "OPS-INV-02"
+        self.assertEqual(self.submit(key)[0], 400)
+        status, _, body = self.submit(key, verdict="ESCALATE", rationale="TEST invoice mismatch")
+        self.assertEqual(status, 200)
+        self.assertIn("Saved first review", body)
+        self.assertIn("Business rule check (not human approval)", body)
+        self.assertIn("CONFLICT_AMOUNT_CENTS", body)
+        self.assertIn("REVIEW_DISAGREEMENT", body)
+        self.assertEqual(self.submit(key, verdict="REJECT")[0], 400)
+        self.assertEqual(self.submit("EV-01", verdict="ESCALATE")[0], 400)
+        self.assertEqual(self.submit("OPS-INV-01", verdict="APPROVE")[0], 200)
+        self.assertEqual(self.submit("OPS-DOC-02", verdict="REJECT")[0], 200)
+        self.assertEqual(self.request("/followup", {"token": self.app.token, "id": key,
+                                                   "note": "TEST later evidence request"})[0], 200)
+        exported = json.loads(self.request("/export")[2])["reviews"]
+        record = next(r for r in exported if r["case"]["id"] == key)
+        self.assertEqual(record["first_review"]["verdict"], "ESCALATE")
+        self.assertEqual(record["case"], self.app.cases[key])
+        self.assertEqual(record["followups"][0]["note"], "TEST later evidence request")
+        self.app.cases[key] = {**self.app.cases[key], "source": "Changed source"}
+        self.assertIn("current rule check is withheld", self.request("/case?id=" + key)[2])
+
+    def test_operations_snapshot_unchanged(self):
+        from crm_bridge.operations_review import FIXTURE
+        before = hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
+        self.submit("OPS-INV-02", verdict="REJECT")
+        self.request("/export")
+        self.assertEqual(hashlib.sha256(FIXTURE.read_bytes()).hexdigest(), before)
 
     def test_language_filter_and_mexican_variant(self):
         expected = sum("es" in (c["source_language"], c["response_language"])

@@ -33,6 +33,10 @@ Each linked reference is inspectable, but **a correct proposed reference answer 
 
 The relevant qualifications depend on the exact job posting. My paid work is the stronger evidence for document-review and financial-operations vacancies.
 
+## Connected business operations exercise
+
+The [integrated review](ai-evaluation/local-review/OPERATIONS_INTEGRATION.md) applies the existing CRM portfolio's eight fictional invoice, document and onboarding cases in the same workbench. Reviewers compare original evidence with a simulated recommendation, record an approval, rejection or escalation, and inspect the rule result. This demonstrates a practice workflow for document extraction quality, operations QA and recommendation review. It does not establish additional personal evaluations or paid experience.
+
 ## Practical review of my own judgments
 
 The [six-review practice plan](ai-evaluation/INDEPENDENT_REVIEW_SPRINT.md) points to six existing exercises without supplied ratings and explains how I will record first decisions. The [review log](ai-evaluation/owner_review_log_template.csv) records one initial ADV-01 verdict and later-submitted dimension scores; other practice records remain uncompleted. The [real-model protocol](ai-evaluation/REAL_OUTPUT_REVIEW_PROTOCOL.md) describes how to record actual generated responses in a future permitted exercise; no runs are currently logged.

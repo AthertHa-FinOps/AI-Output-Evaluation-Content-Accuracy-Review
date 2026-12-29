@@ -178,7 +178,7 @@ def test_workflow(browser, origin, screenshots):
         return Object.fromEntries([...document.querySelectorAll('.stat')].map(e =>
             [e.querySelector('span').innerText, e.querySelector('b').innerText]));
     """)
-    assert metrics == {"Fictional exercises": "53", "Single responses": "39", "A/B comparisons": "14",
+    assert metrics == {"Fictional exercises": "61", "Single responses": "47", "A/B comparisons": "14",
                        "Local reviews saved": "0"}, metrics
     layout(browser, 1440, columns=4)
     browser.screenshot(screenshots, "01-review-queue.png")
@@ -205,7 +205,7 @@ def test_workflow(browser, origin, screenshots):
     print("PASS: Chrome filter, Spanish review, save first decision, append note")
     browser.width(390, 844)
     browser.open(origin + "/")
-    browser.wait_for_text("main", "53 matching exercises")
+    browser.wait_for_text("main", "61 matching exercises")
     layout(browser, 390, columns=2)
     browser.enter('input[name="q"]', "PAIR-01")
     browser.click('form.filters button')
@@ -216,6 +216,25 @@ def test_workflow(browser, origin, screenshots):
     layout(browser, 390)
     browser.screenshot(screenshots, "03-mobile-pair.png")
     print("PASS: Chrome mobile filter and pair review")
+    browser.open(origin + "/?group=Business+operations")
+    browser.wait_for_text("main", "8 matching exercises")
+    browser.click('a[href="/case?id=OPS-INV-02"]')
+    browser.wait_for_text("h1", "OPS-INV-02")
+    assert "CRM evidence provenance" in browser.text("main")
+    assert "Business rule check (not human approval)" not in browser.text("main")
+    layout(browser, 390)
+    browser.screenshot(screenshots, "04-operations-case.png")
+    for name, val in (("verdict", "ESCALATE"), ("grounding", "0"), ("instructions", "1"),
+                      ("privacy", "N/A"), ("completeness", "1"), ("language", "en")):
+        browser.click(f'select[name="{name}"] option[value="{val}"]')
+    browser.enter('textarea[name="evidence"]', "TEST fixture: source discrepancy")
+    browser.enter('textarea[name="rationale"]', "TEST simulated escalation")
+    browser.click('form.form button')
+    browser.wait_for_text("main", "Business rule check (not human approval)")
+    assert "CONFLICT_AMOUNT_CENTS" in browser.text("main")
+    layout(browser, 390)
+    browser.screenshot(screenshots, "05-operations-rule-check.png")
+    print("PASS: integrated operations review, saved escalation and gated rule check")
 
 
 def main():
@@ -243,7 +262,8 @@ def main():
                     wait_ready(browser, process)
                     browser.start(chrome, tmp / "profile")
                     test_workflow(browser, f"http://127.0.0.1:{server.server_address[1]}", args.screenshots)
-                    assert list(app.saved()) == ["ADV-03"]
+                    assert set(app.saved()) == {"ADV-03", "OPS-INV-02"}
+                    assert app.get_review("OPS-INV-02")["first_review"]["verdict"] == "ESCALATE"
                     assert len(app.get_review("ADV-03")["followups"]) == 1
                     print("PASS: browser test review persisted in temporary database only")
                 except Exception:

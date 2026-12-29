@@ -1,0 +1,3 @@
+ai-evaluation/local-review/crm_bridge/run_analysis.py text eol=lf
+ai-evaluation/local-review/crm_bridge/operations_review.py text eol=lf
+ai-evaluation/local-review/crm_bridge/data/operations_cases.json text eol=lf
